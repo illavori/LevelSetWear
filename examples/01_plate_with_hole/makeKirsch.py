@@ -22,12 +22,14 @@
 #   --rule 4    cell rule, 4 x 4 points (present)   kirsch_<N>.inp
 #   --rule 0    exact, material polygon             kirsch_p0_<N>.inp
 #   --rule -4   point rule (verification only)      kirsch_pt_<N>.inp
-#   --rule all  the three of them
+#   --rule 2    cell rule, 2 x 2 points             kirsch_n2_<N>.inp
+#   --rule 8    cell rule, 8 x 8 points             kirsch_n8_<N>.inp
+#   --rule all  the five of them
 #
 #   python makeKirsch.py                     -> kirsch_64.inp, surf1.txt, surf2.txt
-#   python makeKirsch.py 16 32 64 --rule all -> the three rules on three grids
-#   python makeKirsch.py --paper             -> the 21 inputs of Fig. 9
-#                                               (N = 16 to 1024, three rules)
+#   python makeKirsch.py 16 32 64 --rule all -> the five rules on three grids
+#   python makeKirsch.py --paper             -> the 35 inputs of Fig. 9
+#                                               (N = 16 to 1024, five rules)
 # Then run each job with the UEL, for instance
 #   abq2020 job=kirsch_64 user=uelWearBulk.for interactive
 import os
@@ -41,8 +43,9 @@ A, L, S = 1.0, 4.0, 100.0                # hole radius, plate size (mm), remote 
 GHOST = 100000                           # label offset of the ghost elements
 NGHOST = 256                             # ghost mesh up to this grid
 GRIDS = (16, 32, 64, 128, 256, 512, 1024)
-TAG = {4: '', 0: '_p0', -4: '_pt'}
-RULE = {4: '', 0: ' (exact rule, material polygon)', -4: ' (point rule)'}
+TAG = {4: '', 0: '_p0', -4: '_pt', 2: '_n2', 8: '_n8'}
+RULE = {4: '', 0: ' (exact rule, material polygon)', -4: ' (point rule)',
+        2: ' (cell rule n = 2)', 8: ' (cell rule n = 8)'}
 CITE = ('LevelSetWear, written by Inigo Llavori. Lines after the data are not read.\n'
         'If you use it, please cite I. Llavori, Wear simulation on a fixed mesh with level sets\n'
         'and immersed frictional contact, submitted for publication. Mondragon Unibertsitatea.\n'
@@ -172,12 +175,12 @@ def main(argv):
         i = argv.index('--rule')
         r = argv[i + 1]
         del argv[i:i + 2]
-        rules = [4, 0, -4] if r == 'all' else [int(r)]
+        rules = list(TAG) if r == 'all' else [int(r)]
         if any(q not in TAG for q in rules):
-            sys.exit('rule must be 4, 0, -4 or all')
+            sys.exit('rule must be 4, 0, -4, 2, 8 or all')
     grids = [int(a) for a in argv if a.isdigit()] or [64]
     if '--paper' in argv:
-        rules, grids = [4, 0, -4], list(GRIDS)
+        rules, grids = list(TAG), list(GRIDS)
     writeSurfaces()
     for rule in rules:
         for n in grids:

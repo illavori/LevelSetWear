@@ -10,10 +10,10 @@
 # https://github.com/illavori/LevelSetWear       BSD 3-Clause
 # ======================================================================
 # Reads the output of the job MCKS_18000 (run.bat) and writes the
-# mesh-motion data of Fig. 16 of the article, the worn surface of the
+# mesh-motion data of Fig. 19 of the article, the worn surface of the
 # flat after 1000, 5000, 10 000 and 18 000 cycles (every third surface
-# node, as plotted), and of Fig. 17, the Newton iterations per increment
-# of each wear block. It also prints the mesh-motion column of Table 3
+# node, as plotted), and of Fig. 22, the Newton iterations per increment
+# of each wear block. It also prints the mesh-motion column of Table 5
 # for this test.
 #   ContactOut_slave.txt  one line per call of the subroutine for a node
 #   ContactOut_mast.txt   of the flat (slave) or of the cylinder (master),
@@ -37,11 +37,11 @@
 #   python extractMeshMotion.py             job run in this folder
 #   python extractMeshMotion.py FOLDER      job folder elsewhere
 #   python extractMeshMotion.py --figures
-#       overwrites mesh_motion.csv in ../../../figures/fig16_fretting_mccoll
-#       and ../../../figures/fig17_iterations, then python plot.py there
+#       overwrites mesh_motion.csv in ../../../figures/fig19_fretting_mccoll
+#       and ../../../figures/fig22_iterations, then python plot.py there
 #       redraws them
-# Without --figures the CSV files are written as fig16_mesh_motion.csv and
-# fig17_mesh_motion.csv to the job folder, or to the folder given with
+# Without --figures the CSV files are written as fig19_mesh_motion.csv and
+# fig22_mesh_motion.csv to the job folder, or to the folder given with
 # --out DIR. Pure Python 3 with numpy.
 import argparse
 import os
@@ -59,13 +59,13 @@ CITE = """# I. Llavori, Wear simulation on a fixed mesh with level sets
 # submitted for publication. Mondragon Unibertsitatea.
 # https://github.com/illavori/LevelSetWear       BSD 3-Clause
 """
-HEADER16 = ('# LevelSetWear, data of Fig. 16 of\n' + CITE +
+HEADER16 = ('# LevelSetWear, data of Fig. 19 of\n' + CITE +
             '# fretting test of McColl et al. (2004), 185 N, worn surface of the flat '
             '(wear depth, negative down)\n'
             '# mesh motion model (UMESHMOTION) on the same mesh, single analysis, '
             'every third surface node (as plotted)\n'
             'cycles,x_mm,y_um\n')
-HEADER17 = ('# LevelSetWear, data of Fig. 17 of\n' + CITE +
+HEADER17 = ('# LevelSetWear, data of Fig. 22 of\n' + CITE +
             '# Newton iterations per converged increment along the fretting test of '
             'McColl et al. (2004), 185 N,\n'
             '# one point per wear block of 100 cycles (from the Abaqus .sta files)\n'
@@ -183,7 +183,7 @@ def write(path, header, lines):
 
 def main():
     ap = argparse.ArgumentParser(
-        description='Mesh-motion results of Figs. 16 and 17 and Table 3 (fretting)')
+        description='Mesh-motion results of Figs. 19 and 22 and Table 5 (fretting)')
     ap.add_argument('folder', nargs='?', default=HERE,
                     help='job folder (default this folder)')
     ap.add_argument('--out', help='folder for the CSV files (default the job folder)')
@@ -198,29 +198,29 @@ def main():
     figs = opt.figures
     FIG = os.path.join(HERE, '..', '..', '..', 'figures')
 
-    # Fig. 16, worn surface of the flat
+    # Fig. 19, worn surface of the flat
     flat = blocks(folder, 'flat')
     lines = []
     for n in CYCLES:
         a = wear(folder, flat, n, 'flat')[::3]
         for x, y in zip(a[:, 0], -a[:, 1]):
             lines.append('%d,%r,%r\n' % (n, float(x), float(y)))
-    write(os.path.join(FIG, 'fig16_fretting_mccoll', 'mesh_motion.csv') if figs
-          else os.path.join(out, 'fig16_mesh_motion.csv'), HEADER16, lines)
+    write(os.path.join(FIG, 'fig19_fretting_mccoll', 'mesh_motion.csv') if figs
+          else os.path.join(out, 'fig19_mesh_motion.csv'), HEADER16, lines)
 
-    # Fig. 17, iterations per converged increment of each wear block
+    # Fig. 22, iterations per converged increment of each wear block
     path = os.path.join(folder, JOB + '.sta')
     r = sta(path) if os.path.isfile(path) else None
     dn = first(folder, 'cycleJump')
     if r:
         lines = ['%d,%r\n' % ((s - FIRST + 1)*dn, r[s][0]/max(r[s][1], 1))
                  for s in sorted(r) if s >= FIRST]
-        write(os.path.join(FIG, 'fig17_iterations', 'mesh_motion.csv') if figs
-              else os.path.join(out, 'fig17_mesh_motion.csv'), HEADER17, lines)
+        write(os.path.join(FIG, 'fig22_iterations', 'mesh_motion.csv') if figs
+              else os.path.join(out, 'fig22_mesh_motion.csv'), HEADER17, lines)
     else:
-        print('no %s.sta in %s, Fig. 17 not written' % (JOB, folder))
+        print('no %s.sta in %s, Fig. 22 not written' % (JOB, folder))
 
-    # Table 3
+    # Table 5
     last = flat[-1][0]
     print('mesh motion, fretting, %d cycles (%d wear blocks)' % (last, len(flat)))
     a = wear(folder, flat, last, 'flat')

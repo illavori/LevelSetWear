@@ -9,6 +9,10 @@ C     and immersed frictional contact,
 C     submitted for publication. Mondragon Unibertsitatea.
 C     https://github.com/illavori/LevelSetWear       BSD 3-Clause
 C
+C     If you use it, please cite also J. J. Madge, Numerical modelling
+C     of the effect of fretting wear on fretting fatigue, PhD thesis,
+C     University of Nottingham, 2008.
+C
 C     Reference mesh-motion model (UMESHMOTION) used for the comparison
 C     of the article. Derived from the subroutine published by
 C     J. J. Madge in Appendix A1 of his PhD thesis (University of

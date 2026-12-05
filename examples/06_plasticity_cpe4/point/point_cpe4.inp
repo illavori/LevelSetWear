@@ -1,0 +1,117 @@
+** ======================================================================
+** LevelSetWear, input file of an example
+**
+** Written by Inigo Llavori
+**
+** I. Llavori, Wear simulation on a fixed mesh with level sets
+** and immersed frictional contact,
+** submitted for publication. Mondragon Unibertsitatea.
+** https://github.com/illavori/LevelSetWear       BSD 3-Clause
+** ======================================================================
+*HEADING
+Plasticity of U1 against CPE4, one element, homogeneous non-proportional cyclic strain path, CPE4
+*NODE, NSET=NALL
+1, 0, 0
+2, 1, 0
+3, 1, 1
+4, 0, 1
+*ELEMENT, TYPE=CPE4, ELSET=EALL
+1, 1, 2, 3, 4
+*SOLID SECTION, ELSET=EALL, MATERIAL=MAT
+1.
+*MATERIAL, NAME=MAT
+*ELASTIC
+115000, 0.342
+*PLASTIC, HARDENING=KINEMATIC
+840, 0.
+1572, 0.1
+*STEP, INC=100
+*STATIC
+0.1, 1., 0.1, 0.1
+*BOUNDARY
+1, 1, 1, 0
+1, 2, 2, 0
+2, 1, 1, 0.01
+2, 2, 2, 0
+3, 1, 1, 0.01
+3, 2, 2, 0
+4, 1, 1, 0
+4, 2, 2, 0
+*OUTPUT, FIELD, FREQUENCY=1
+*NODE OUTPUT
+U, RF
+*ELEMENT OUTPUT, ELSET=EALL
+S, PEEQ
+*END STEP
+*STEP, INC=100
+*STATIC
+0.1, 1., 0.1, 0.1
+*BOUNDARY
+1, 1, 1, 0
+1, 2, 2, 0
+2, 1, 1, 0.01
+2, 2, 2, 0
+3, 1, 1, 0.03
+3, 2, 2, 0
+4, 1, 1, 0.02
+4, 2, 2, 0
+*OUTPUT, FIELD, FREQUENCY=1
+*NODE OUTPUT
+U, RF
+*ELEMENT OUTPUT, ELSET=EALL
+S, PEEQ
+*END STEP
+*STEP, INC=100
+*STATIC
+0.1, 1., 0.1, 0.1
+*BOUNDARY
+1, 1, 1, 0
+1, 2, 2, 0
+2, 1, 1, -0.01
+2, 2, 2, 0
+3, 1, 1, 0.01
+3, 2, 2, 0.005
+4, 1, 1, 0.02
+4, 2, 2, 0.005
+*OUTPUT, FIELD, FREQUENCY=1
+*NODE OUTPUT
+U, RF
+*ELEMENT OUTPUT, ELSET=EALL
+S, PEEQ
+*END STEP
+*STEP, INC=100
+*STATIC
+0.1, 1., 0.1, 0.1
+*BOUNDARY
+1, 1, 1, -0
+1, 2, 2, 0
+2, 1, 1, -0.01
+2, 2, 2, 0
+3, 1, 1, -0.03
+3, 2, 2, 0.005
+4, 1, 1, -0.02
+4, 2, 2, 0.005
+*OUTPUT, FIELD, FREQUENCY=1
+*NODE OUTPUT
+U, RF
+*ELEMENT OUTPUT, ELSET=EALL
+S, PEEQ
+*END STEP
+*STEP, INC=100
+*STATIC
+0.1, 1., 0.1, 0.1
+*BOUNDARY
+1, 1, 1, 0
+1, 2, 2, 0
+2, 1, 1, 0
+2, 2, 2, 0
+3, 1, 1, 0
+3, 2, 2, 0
+4, 1, 1, 0
+4, 2, 2, 0
+*OUTPUT, FIELD, FREQUENCY=1
+*NODE OUTPUT
+U, RF
+*ELEMENT OUTPUT, ELSET=EALL
+S, PEEQ
+*END STEP

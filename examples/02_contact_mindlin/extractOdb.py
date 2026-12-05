@@ -11,7 +11,7 @@
 # Abaqus Python script. Reads the odb of the level set model (aligned/)
 # or of the standard Abaqus model (standard_abaqus/) and writes, next to
 # the odb, the results that mindlinResults.py turns into the data of
-# Figs. 11 and 12 and Table 1 of the article. Last frame of the steps
+# Figs. 11 and 12 and Table 2 of the article. Last frame of the steps
 # TANGENTIAL (loading to Q*) and UNLOAD (unloading to Q = 0).
 #   <job>_U_<STEP>.txt        elements of the first row of the flat below
 #                             the contact (|x| < 0.2 mm, -0.01 < y < 0),

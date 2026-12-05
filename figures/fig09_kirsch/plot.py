@@ -123,26 +123,35 @@ STYLES = ((1, 'exact (material polygon)',
            dict(color='#005a5d', marker='o', mfc='none', ms=4, lw=1.0, zorder=3)),
           (2, 'point rule',
            dict(color='#00a0a5', marker='x', ms=4, lw=0.9, zorder=2)))
-# (c) convergence of the three integration rules of the cut elements
+# (c) convergence of the integration rules of the cut elements, with the
+# cell rule n = 2 (3) and n = 8 (4), short labels
+STYLESC = ((1, 'exact', STYLES[0][2]),
+           (3, 'cells, $n = 2$',
+            dict(color='#7fd0d2', marker='^', mfc='none', ms=3.5, lw=0.9, zorder=2)),
+           (0, 'cells, $n = 4$', STYLES[1][2]),
+           (4, 'cells, $n = 8$',
+            dict(color='#003d3d', marker='+', ms=4.5, lw=0.7, zorder=4)),
+           (2, 'point rule', STYLES[2][2]))
 en = load('energy_error.csv')
-for r, lab, st in STYLES:
+for r, lab, st in STYLESC:
     m = en['rule'] == r
     axC.loglog(en['le_over_r0'][m], en['energy_error_pct'][m], label=lab, **st)
-# slope triangle below the curves, legs labelled as in the usual convergence plots
-x0, x1, y0 = 0.05, 0.2, 0.16
+# slope triangle above the curves, legs labelled as in the usual convergence plots
+x0, x1, y0 = 0.005, 0.015, 1.6
 axC.plot([x0, x1, x1, x0], [y0, y0, y0*x1/x0, y0], color='0.3', lw=0.6)
 axC.text(np.sqrt(x0*x1), y0/1.12, '1', fontsize=8, ha='center', va='top')
 axC.text(x1*1.08, y0*np.sqrt(x1/x0), '1', fontsize=8, va='center')
 axC.set_xlabel(r'element size $\ell_e/r_0$', labelpad=1)
 axC.set_xlim(0.003, 0.33)
-axC.set_ylim(0.07, 9)
+axC.set_ylim(0.009, 9)               # room for the legend below the curves
 axC.set_xticks([0.005, 0.01, 0.02, 0.05, 0.1, 0.2])
 axC.set_xticklabels(['0.005', '0.01', '0.02', '0.05', '0.1', '0.2'])
 axC.set_yticks([0.1, 0.3, 1, 3])
 axC.set_yticklabels(['0.1', '0.3', '1', '3'])
 axC.minorticks_off()
 axC.set_ylabel('energy error [%]')
-axC.legend(frameon=False, loc='upper left', bbox_to_anchor=(0.07, 1.0), fontsize=7.5, handlelength=2.2)
+axC.legend(frameon=False, loc='lower center', fontsize=7, handlelength=1.8, ncol=3,
+           columnspacing=0.8, labelspacing=0.2, borderaxespad=0.2)
 axC.text(0.03, 0.95, '(c)', transform=axC.transAxes, ha='left', va='top', fontsize=7.5)
 # (d) error of the cut elements against their material fraction (binned rms)
 ce = load('cut_element_error.csv')

@@ -1,6 +1,12 @@
 C ======================================================================
 C     LevelSetWear, level set wear user elements for Abaqus/Standard
-C     Version 5 (the code used in the article)
+C     Version 6, the code of the revised article. Version 5 (the code
+C     of the submitted article, git tag v1.0-submitted-WLS) plus von
+C     Mises plasticity with linear kinematic hardening in U1,
+C     PROPS(7) = yield stress, PROPS(8) = kinematic hardening modulus,
+C     state kept at the fixed points. Without PROPS(7) or with
+C     PROPS(7) = 0 the element is elastic and gives the results of
+C     version 5.
 C
 C     Written by Iñigo Llavori
 C
@@ -19,7 +25,8 @@ C                     body IB, fixed NFIX x NFIX cell rule (see UBULK).
 C     JTYPE = 2 (U2): immersed contact element, one per interior vertex
 C                     of the slave surface (see UCONT).
 C     UMAT          : ghost CPE4 mesh for the visualisation of the U1
-C                     results (SDV1-4 stresses, SDV5 volume fraction).
+C                     results (SDV1-4 stresses, SDV5 volume fraction,
+C                     SDV6 equivalent plastic strain).
 C     UEXTERNALDB   : end of every converged increment, Archard wear
 C                     update of both surfaces. End of every step,
 C                     contact results (contactOut.txt) and surface
@@ -93,7 +100,7 @@ C
       CALL SYSTEM_CLOCK(KT0,KTR)
       IF (JTYPE.EQ.1) THEN
         CALL UBULK(RHS,AMATRX,SVARS,ENERGY,NDOFEL,MLVARX,PROPS,
-     &       COORDS,U,LSTIF,LRES,JELEM)
+     &       COORDS,U,LSTIF,LRES,JELEM,NPROPS,NSVARS)
         CALL SYSTEM_CLOCK(KT1)
         TBU = TBU + DBLE(KT1-KT0)/DBLE(KTR)
         NBU = NBU + 1
@@ -112,7 +119,7 @@ C
 C
 C ======================================================================
       SUBROUTINE UBULK(RHS,AMATRX,SVARS,ENERGY,NDOFEL,MLVARX,PROPS,
-     &     COORDS,U,LSTIF,LRES,JELEM)
+     &     COORDS,U,LSTIF,LRES,JELEM,NPROPS,NSVARS)
 C
 C     Cut 4-node quad (B-bar as CPE4). Element class by nodal phi:
 C       inside : full integration
@@ -132,8 +139,15 @@ C                  and a point keeps its history while its cell has
 C                  material (no remapping of the history).
 C                  Inside = NFIX x NFIX Gauss.
 C     PROPS: (1) E, (2) nu, (3) SIDE, (4) body IB, (5) EPSV, (6) NFIX
+C            (7) SY yield stress, (8) HK kinematic hardening modulus
+C            (optional, SY > 0 needs NFIX > 0: von Mises plasticity
+C            with linear kinematic hardening at the fixed points, J2KIN)
 C     SVARS: (1:4) material-averaged S11 S22 S33 S12, (5) vol. fraction
 C            NFIX > 0: (5 + k) material fraction of the cell of point k
+C            SY > 0: (5 + NFIX^2 + 9(k-1) + 1..9) state of point k,
+C            plastic strain (4), backstress (4), equivalent plastic
+C            strain. It is never remapped. The void stiffness EPSV and
+C            the points of empty cells are elastic and keep no state.
 C
       INCLUDE 'ABA_PARAM.INC'
       PARAMETER (MAXP=64, MAXEL=200000, MAXF=8)
@@ -143,10 +157,10 @@ C
       DIMENSION PXI(MAXP),PET(MAXP),PW(MAXP)
       DIMENSION QXI(6),QET(6),GXI(4),GET(4),GW(4)
       DIMENSION TL1(6),TL2(6),TW(6),SAVG(4),SVOID(4)
-      DIMENSION XG(MAXF),WGT(MAXF),CB(0:MAXF)
-      LOGICAL LSTIF, LRES
+      DIMENSION XG(MAXF),WGT(MAXF),CB(0:MAXF),KPT(MAXP)
+      LOGICAL LSTIF, LRES, LPL
       DOUBLE PRECISION GOUT
-      COMMON /GHOST/ GOUT(5,MAXEL)
+      COMMON /GHOST/ GOUT(6,MAXEL)
 C
       DATA XIN / -1.D0,  1.D0,  1.D0, -1.D0 /
       DATA ETN / -1.D0, -1.D0,  1.D0,  1.D0 /
@@ -170,6 +184,24 @@ C
         WRITE(7,*) 'UBULK: NFIX > ', MAXF
         CALL XIT
       END IF
+      SY = 0.D0
+      HK = 0.D0
+      IF (NPROPS.GE.8) THEN
+        SY = PROPS(7)
+        HK = PROPS(8)
+      END IF
+      LPL  = SY.GT.0.D0
+      IOFF = 5 + NFIX*NFIX
+      IF (LPL .AND. NFIX.EQ.0) THEN
+        WRITE(7,*) 'UBULK: plasticity needs fixed points, NFIX > 0'
+        CALL XIT
+      END IF
+      IF (LPL .AND. NSVARS.LT.IOFF+9*NFIX*NFIX) THEN
+        WRITE(7,*) 'UBULK: plasticity needs ', IOFF+9*NFIX*NFIX,
+     &       ' VARIABLES, has ', NSVARS
+        CALL XIT
+      END IF
+      PAVG = 0.D0
 C
 C     ---- 2x2 Gauss rule (CPE4 order) and the fixed rule
       G = 1.D0/SQRT(3.D0)
@@ -206,7 +238,8 @@ C
 C       ---- inside
         IF (NFIX.EQ.0) THEN
           CALL KBBAR(COORDS,U,4,GXI,GET,GW,E,PNU,1.D0,LSTIF,LRES,
-     &         AMATRX,RHS,NDOFEL,MLVARX,ENER,SAVG,VMAT)
+     &         AMATRX,RHS,NDOFEL,MLVARX,ENER,SAVG,VMAT,
+     &         .FALSE.,SY,HK,KPT,SVARS,PDUM)
         ELSE
           NP = 0
           DO J = 1, NFIX
@@ -215,17 +248,20 @@ C       ---- inside
               PXI(NP) = XG(I)
               PET(NP) = XG(J)
               PW(NP)  = WGT(I)*WGT(J)
+              KPT(NP) = NP
               SVARS(5+NP) = 1.D0
             END DO
           END DO
           CALL KBBAR(COORDS,U,NP,PXI,PET,PW,E,PNU,1.D0,LSTIF,LRES,
-     &         AMATRX,RHS,NDOFEL,MLVARX,ENER,SAVG,VMAT)
+     &         AMATRX,RHS,NDOFEL,MLVARX,ENER,SAVG,VMAT,
+     &         LPL,SY,HK,KPT,SVARS(IOFF+1),PAVG)
         END IF
         FRAC = 1.D0
       ELSE IF (NNEG.EQ.0) THEN
 C       ---- void
         CALL KBBAR(COORDS,U,4,GXI,GET,GW,E,PNU,EPSV,LSTIF,LRES,
-     &       AMATRX,RHS,NDOFEL,MLVARX,ENER,SAVG,VMAT)
+     &       AMATRX,RHS,NDOFEL,MLVARX,ENER,SAVG,VMAT,
+     &       .FALSE.,SY,HK,KPT,SVARS,PDUM)
         DO I = 1, 4
           SAVG(I) = 0.D0
         END DO
@@ -283,13 +319,15 @@ C         fixed points: weight = material area of the point's cell
                 PXI(NP) = XG(I)
                 PET(NP) = XG(J)
                 PW(NP)  = AC
+                KPT(NP) = K
               END IF
             END DO
           END DO
         END IF
         IF (NP.GT.0) THEN
           CALL KBBAR(COORDS,U,NP,PXI,PET,PW,E,PNU,1.D0,LSTIF,LRES,
-     &         AMATRX,RHS,NDOFEL,MLVARX,ENER,SAVG,VMAT)
+     &         AMATRX,RHS,NDOFEL,MLVARX,ENER,SAVG,VMAT,
+     &         LPL,SY,HK,KPT,SVARS(IOFF+1),PAVG)
         ELSE
           ENER = 0.D0
           VMAT = 0.D0
@@ -299,7 +337,8 @@ C         fixed points: weight = material area of the point's cell
         END IF
         ENERGY(2) = ENER
         CALL KBBAR(COORDS,U,4,GXI,GET,GW,E,PNU,EPSV,LSTIF,LRES,
-     &       AMATRX,RHS,NDOFEL,MLVARX,ENER,SVOID,VTOT)
+     &       AMATRX,RHS,NDOFEL,MLVARX,ENER,SVOID,VTOT,
+     &       .FALSE.,SY,HK,KPT,SVARS,PDUM)
         FRAC = VMAT/VTOT
       END IF
       ENERGY(2) = ENERGY(2) + ENER
@@ -315,6 +354,7 @@ C
       DO I = 1, 5
         GOUT(I,JELEM) = SVARS(I)
       END DO
+      GOUT(6,JELEM) = PAVG
       RETURN
       END
 C
@@ -1062,36 +1102,30 @@ C     P = sum SN(i) * XN(:, IQ(i))
 C
 C ======================================================================
       SUBROUTINE KBBAR(COORDS,U,NP,PXI,PET,PW,E,PNU,FACT,LSTIF,LRES,
-     &     AMATRX,RHS,NDOFEL,MLVARX,ENER,SAVG,VOL)
+     &     AMATRX,RHS,NDOFEL,MLVARX,ENER,SAVG,VOL,
+     &     LPL,SY,HK,KPT,SV,PAVG)
 C
 C     Adds FACT * (B-bar stiffness and internal force) integrated over
 C     the NP parent-domain points with weights PW (no Jacobian).
 C     In-plane volumetric strain averaged over the points (as CPE4).
+C     LPL: plastic (MATLS, KMAT = 1), point K uses the 9 state variables
+C     SV(9(KPT(K)-1)+1..9), updated on exit. PAVG: equivalent plastic
+C     strain averaged over the points (0 if elastic).
 C
       INCLUDE 'ABA_PARAM.INC'
       PARAMETER (MAXP=64, NS=4, ND=8)
       DIMENSION COORDS(2,4),U(*),PXI(*),PET(*),PW(*)
       DIMENSION AMATRX(NDOFEL,NDOFEL),RHS(MLVARX,*),SAVG(NS)
       DIMENSION XIN(4),ETN(4),DNX(4,MAXP),DNY(4,MAXP),DV(MAXP)
-      DIMENSION BV(ND),B(NS,ND),DMAT(NS,NS),DB(NS,ND),EPS(NS),SIG(NS)
-      LOGICAL LSTIF, LRES
+      DIMENSION BV(ND),B(NS,ND),DB(NS,ND),EPS(NS),SIG(NS)
+      DIMENSION KPT(*),SV(*),DEP(NS,NS)
+      LOGICAL LSTIF, LRES, LPL
       DATA XIN / -1.D0,  1.D0,  1.D0, -1.D0 /
       DATA ETN / -1.D0, -1.D0,  1.D0,  1.D0 /
 C
-      FAC = E/((1.D0+PNU)*(1.D0-2.D0*PNU))
       DO I = 1, NS
         SAVG(I) = 0.D0
-        DO J = 1, NS
-          DMAT(I,J) = 0.D0
-        END DO
       END DO
-      DO I = 1, 3
-        DO J = 1, 3
-          DMAT(I,J) = FAC*PNU
-        END DO
-        DMAT(I,I) = FAC*(1.D0-PNU)
-      END DO
-      DMAT(4,4) = FAC*(1.D0-2.D0*PNU)/2.D0
 C
       VOL = 0.D0
       DO K = 1, NP
@@ -1132,6 +1166,7 @@ C
       END DO
 C
       ENER = 0.D0
+      PAVG = 0.D0
       DO K = 1, NP
         DO J = 1, ND
           DO I = 1, NS
@@ -1161,11 +1196,15 @@ C
             EPS(I) = EPS(I) + B(I,J)*U(J)
           END DO
         END DO
+        KMAT = 0
+        IS = 0
+        IF (LPL) THEN
+          KMAT = 1
+          IS = 9*(KPT(K)-1)
+        END IF
+        CALL MATLS(KMAT,E,PNU,SY,HK,EPS,SV(IS+1),SIG,DEP)
+        IF (LPL) PAVG = PAVG + SV(IS+9)*DV(K)/VOL
         DO I = 1, NS
-          SIG(I) = 0.D0
-          DO J = 1, NS
-            SIG(I) = SIG(I) + DMAT(I,J)*EPS(J)
-          END DO
           SAVG(I) = SAVG(I) + SIG(I)*DV(K)/VOL
           ENER = ENER + 0.5D0*FACT*SIG(I)*EPS(I)*DV(K)
         END DO
@@ -1183,7 +1222,7 @@ C
             DO I = 1, NS
               DB(I,J) = 0.D0
               DO L = 1, NS
-                DB(I,J) = DB(I,J) + DMAT(I,L)*B(L,J)
+                DB(I,J) = DB(I,J) + DEP(I,L)*B(L,J)
               END DO
             END DO
           END DO
@@ -1195,6 +1234,137 @@ C
             END DO
           END DO
         END IF
+      END DO
+      RETURN
+      END
+C
+C ======================================================================
+      SUBROUTINE MATLS(KMAT,E,PNU,SY,HK,EPS,SV,SIG,DEP)
+C
+C     Material routine of the cut bulk element, called at every fixed
+C     integration point. In: model KMAT, properties, total strain EPS
+C     (11 22 33 12, engineering shear) and state SV at the start of the
+C     increment. Out: stress SIG, consistent tangent DEP and state SV.
+C       KMAT = 0 : linear elastic, no state
+C       KMAT = 1 : von Mises with linear kinematic hardening (J2KIN),
+C                  9 state variables, plastic strain (4), backstress (4)
+C                  and equivalent plastic strain
+C     Another model is added as a new KMAT case with its own routine.
+C
+      INCLUDE 'ABA_PARAM.INC'
+      DIMENSION EPS(4),SV(*),SIG(4),DEP(4,4)
+C
+      IF (KMAT.EQ.1) THEN
+        CALL J2KIN(E,PNU,SY,HK,EPS,SV(1),SV(5),SV(9),SIG,DEP)
+        RETURN
+      END IF
+      FAC = E/((1.D0+PNU)*(1.D0-2.D0*PNU))
+      DO I = 1, 4
+        DO J = 1, 4
+          DEP(I,J) = 0.D0
+        END DO
+      END DO
+      DO I = 1, 3
+        DO J = 1, 3
+          DEP(I,J) = FAC*PNU
+        END DO
+        DEP(I,I) = FAC*(1.D0-PNU)
+      END DO
+      DEP(4,4) = FAC*(1.D0-2.D0*PNU)/2.D0
+      DO I = 1, 4
+        SIG(I) = 0.D0
+        DO J = 1, 4
+          SIG(I) = SIG(I) + DEP(I,J)*EPS(J)
+        END DO
+      END DO
+      RETURN
+      END
+C
+C ======================================================================
+      SUBROUTINE J2KIN(E,PNU,SY,HK,EPS,EP,AL,PEQ,SIG,DEP)
+C
+C     Von Mises plasticity with linear kinematic hardening (Prager,
+C     d alpha = 2/3 HK d eps_p, the same as *PLASTIC, HARDENING=
+C     KINEMATIC of Abaqus with two points), plane strain, radial return
+C     from the state at the start of the increment, consistent tangent.
+C     Components 11 22 33 12, engineering shear strain.
+C       EPS : total strain (in)
+C       EP  : plastic strain (in start of increment, out end)
+C       AL  : backstress, deviatoric (in/out)
+C       PEQ : equivalent plastic strain (in/out)
+C       SIG : stress (out),  DEP : consistent tangent (out)
+C
+      INCLUDE 'ABA_PARAM.INC'
+      DIMENSION EPS(4),EP(4),AL(4),SIG(4),DEP(4,4)
+      DIMENSION EE(4),XI(4),AN(4),DEV(4,4)
+C
+      G   = E/(2.D0*(1.D0+PNU))
+      BK  = E/(3.D0*(1.D0-2.D0*PNU))
+      R32 = SQRT(1.5D0)
+C     elastic trial stress
+      DO I = 1, 4
+        EE(I) = EPS(I) - EP(I)
+      END DO
+      EV = EE(1) + EE(2) + EE(3)
+      DO I = 1, 3
+        SIG(I) = BK*EV + 2.D0*G*(EE(I) - EV/3.D0)
+      END DO
+      SIG(4) = G*EE(4)
+C     deviatoric projector (engineering shear) and elastic tangent
+      DO I = 1, 4
+        DO J = 1, 4
+          DEV(I,J) = 0.D0
+        END DO
+      END DO
+      DO I = 1, 3
+        DO J = 1, 3
+          DEV(I,J) = -1.D0/3.D0
+        END DO
+        DEV(I,I) = 2.D0/3.D0
+      END DO
+      DEV(4,4) = 0.5D0
+      DO I = 1, 4
+        DO J = 1, 4
+          DEP(I,J) = 2.D0*G*DEV(I,J)
+        END DO
+      END DO
+      DO I = 1, 3
+        DO J = 1, 3
+          DEP(I,J) = DEP(I,J) + BK
+        END DO
+      END DO
+C     trial relative stress xi = s - alpha and yield function
+      P = (SIG(1) + SIG(2) + SIG(3))/3.D0
+      DO I = 1, 3
+        XI(I) = SIG(I) - P - AL(I)
+      END DO
+      XI(4) = SIG(4) - AL(4)
+      XN = SQRT(XI(1)**2 + XI(2)**2 + XI(3)**2 + 2.D0*XI(4)**2)
+      QT = R32*XN
+      F  = QT - SY
+      IF (F.LE.1.D-10*SY) RETURN
+C     radial return, the relative stress keeps its direction
+      DP = F/(3.D0*G + HK)
+      DO I = 1, 4
+        AN(I) = XI(I)/XN
+      END DO
+      DO I = 1, 4
+        SIG(I) = SIG(I) - 2.D0*G*R32*DP*AN(I)
+        AL(I)  = AL(I) + SQRT(2.D0/3.D0)*HK*DP*AN(I)
+      END DO
+      DO I = 1, 3
+        EP(I) = EP(I) + R32*DP*AN(I)
+      END DO
+      EP(4) = EP(4) + 2.D0*R32*DP*AN(4)
+      PEQ = PEQ + DP
+C     consistent tangent (Simo and Hughes, Box 3.2)
+      TH  = 1.D0 - 3.D0*G*DP/QT
+      THB = 1.D0/(1.D0 + HK/(3.D0*G)) - (1.D0 - TH)
+      DO I = 1, 4
+        DO J = 1, 4
+          DEP(I,J) = DEP(I,J) - 2.D0*G*(1.D0 - TH)*DEV(I,J)
+     &             - 2.D0*G*THB*AN(I)*AN(J)
+        END DO
       END DO
       RETURN
       END
@@ -1324,6 +1494,8 @@ C
       COMMON /V2TIM/ TBU, TCO, TEX, TST, NBU, NCO, NEX
       CHARACTER*16 ONAME
       LOGICAL LOPT
+      DOUBLE PRECISION REMR(500)
+      SAVE REMR
 C
       IF (LOP.EQ.0) THEN
         CALL GETOUTDIR(OUTDIR,LENOUT)
@@ -1341,7 +1513,7 @@ C       v2: options, timers and diagnostic
           GOTO 5
    6      CLOSE(75)
         END IF
-        WRITE(7,'(A,I2,A,I2,A,I2)') ' UEL version 5: WSM =', IWSM,
+        WRITE(7,'(A,I2,A,I2,A,I2)') ' UEL version 6: WSM =', IWSM,
      &    ', DIAG =', IDIAG, ', MORTAR =', IMOR
         TBU = 0.D0
         TCO = 0.D0
@@ -1374,6 +1546,21 @@ C       (x, y of slave and master, weight, p * slip), if wdump.on exists
         KSLAST = 0
         TLAST = 0.D0
         DYLAST = 0.D0
+C       v6: prescribed removal of body 1 (verification only), remove.txt
+        DO I = 1, 500
+          REMR(I) = 0.D0
+        END DO
+        INQUIRE(FILE=OUTDIR(1:LENOUT)//'\remove.txt',EXIST=LOPT)
+        IF (LOPT) THEN
+          OPEN(75,FILE=OUTDIR(1:LENOUT)//'\remove.txt',STATUS='OLD')
+   7      READ(75,*,END=8) KR, RR
+          IF (KR.GE.1 .AND. KR.LE.500) REMR(KR) = RR
+          IF (KR.GT.500) WRITE(7,*) 'UEL: remove.txt step > 500',
+     &      ' ignored', KR
+          GOTO 7
+   8      CLOSE(75)
+          WRITE(7,*) 'UEL: prescribed removal read from remove.txt'
+        END IF
       ELSE IF (LOP.EQ.1) THEN
         IF (KSTEP.NE.KSLAST .AND. KSLAST.GT.0) THEN
           WRITE(7,'(A,I4,3(A,F9.2,A,I9))') ' TIMERS end of step',
@@ -1388,6 +1575,17 @@ C       (x, y of slave and master, weight, p * slip), if wdump.on exists
       ELSE IF (LOP.EQ.2) THEN
         CALL SYSTEM_CLOCK(KT0,KTR)
         TLAST = TIME(2)
+        IF (KSTEP.LE.500) THEN
+          IF (REMR(KSTEP).GT.0.D0) THEN
+            IF (LSON.EQ.1) THEN
+              WRITE(7,*) 'UEL: remove.txt needs the height tables'
+              CALL XIT
+            END IF
+            DO I = 1, NT(1)
+              YT(I,1) = YT(I,1) - REMR(KSTEP)*DTIME
+            END DO
+          END IF
+        END IF
         IF (IDIAG.EQ.1) THEN
           NCLO = 0
           DO IC = 1, NCE
@@ -1565,8 +1763,9 @@ C ======================================================================
      &     STRAN,DSTRAN,TIME,DTIME,TEMP,DTEMP,PREDEF,DPRED,CMNAME,
      &     NDI,NSHR,NTENS,NSTATV,PROPS,NPROPS,COORDS,DROT,PNEWDT,
      &     CELENT,DFGRD0,DFGRD1,NOEL,NPT,LAYER,KSPT,JSTEP,KINC)
-C     Ghost mesh: negligible stiffness, STATEV(1:5) = UBULK results of
-C     element NOEL - PROPS(1) (material-averaged S11..S12, fraction).
+C     Ghost mesh: negligible stiffness, STATEV(1:6) = UBULK results of
+C     element NOEL - PROPS(1) (material-averaged S11..S12, fraction,
+C     equivalent plastic strain).
       INCLUDE 'ABA_PARAM.INC'
       CHARACTER*80 CMNAME
       DIMENSION STRESS(NTENS),STATEV(NSTATV),DDSDDE(NTENS,NTENS),
@@ -1575,7 +1774,7 @@ C     element NOEL - PROPS(1) (material-averaged S11..S12, fraction).
      &     DROT(3,3),DFGRD0(3,3),DFGRD1(3,3),JSTEP(4)
       PARAMETER (MAXEL=200000, EGHOST=1.D-8)
       DOUBLE PRECISION GOUT
-      COMMON /GHOST/ GOUT(5,MAXEL)
+      COMMON /GHOST/ GOUT(6,MAXEL)
 C
       DO I = 1, NTENS
         DO J = 1, NTENS
@@ -1586,7 +1785,7 @@ C
       END DO
       IEL = NOEL - NINT(PROPS(1))
       IF (IEL.GE.1 .AND. IEL.LE.MAXEL) THEN
-        DO I = 1, MIN(5,NSTATV)
+        DO I = 1, MIN(6,NSTATV)
           STATEV(I) = GOUT(I,IEL)
         END DO
       END IF

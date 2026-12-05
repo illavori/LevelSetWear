@@ -14,13 +14,13 @@
 #   - writes the data of Fig. 11 (surface stresses) and Fig. 12 (von Mises
 #     stress) of the article, the CSV files read by
 #     figures/fig11_surface_mindlin/plot.py and figures/fig12_stress_mindlin/plot.py
-#   - prints the numbers of Table 1 (error of the surface stresses of the
+#   - prints the numbers of Table 2 (error of the surface stresses of the
 #     aligned level set model and of the standard contact against the
-#     analytical solution) and of Table 2 (immersed surfaces)
+#     analytical solution) and of Table 3 (immersed surfaces)
 #
 # Steps
 #   1. run the jobs (run.bat in aligned/, standard_abaqus/, immersed/ and,
-#      for the other immersed cases of Table 2, immersed/makeImmersed.py)
+#      for the other immersed cases of Table 3, immersed/makeImmersed.py)
 #   2. extract the odb results (Abaqus Python)
 #        cd aligned          & abaqus python ..\extractOdb.py uel_flat_MD.odb
 #        cd standard_abaqus  & abaqus python ..\extractOdb.py std_flat_MD.odb
@@ -51,7 +51,7 @@ Qs = QRATIO*MU*P
 c = a*np.sqrt(1 - QRATIO)             # stick zone in loading (Mindlin-Cattaneo)
 cp = a*np.sqrt(1 - Qs/(2*MU*P))       # counter-slip boundary at Q = 0 (Mindlin-Deresiewicz)
 
-# immersed cases of Table 2: name, depth of the surface in the flat and in
+# immersed cases of Table 3: name, depth of the surface in the flat and in
 # the cylinder (fractions of the surface element size le)
 IMMERSED = (('F01', 0.01, 0.0), ('F25', 0.25, 0.0), ('F50', 0.50, 0.0), ('F75', 0.75, 0.0),
             ('F99', 0.99, 0.0), ('F150', 1.50, 0.0), ('F50C50', 0.50, 0.50))
@@ -228,7 +228,7 @@ pm = lambda e: '%+.1f +- %.1f' % (e.mean(), e.std())
 def table1(data):
     """Error against the analytical solution at the same x, in % of p0,
     over |x| <= a for p and q and |x| <= 1.5a for sigma_xx."""
-    print('\nTable 1. Error of the surface stresses against the analytical solution,')
+    print('\nTable 2. Error of the surface stresses against the analytical solution,')
     print('mean +- standard deviation in % of p0')
     print('%-20s %-10s %-14s %-14s %-14s' % ('', 'Model', 'p', 'q', 'sxx'))
     for st, qan, san, lab in (('TANGENTIAL', qL, sL, 'Loading, Q = Q*'),
@@ -270,7 +270,7 @@ def table2():
                  *(['immersed/contactOut.txt'] if name == 'F50C50' else []),
                  'immersed/reference/contactOut_imm_%s.txt' % name)
         cases.append((name, dF, dC, f))
-    print('\nTable 2. Error of the surface stresses against the analytical solution with')
+    print('\nTable 3. Error of the surface stresses against the analytical solution with')
     print('the surfaces immersed, mean +- standard deviation in % of p0 over |x| < a,')
     print('and max |immersed - aligned| node by node (% of p0)')
     print('%-6s %-6s | %-14s %-14s | %-14s %-14s | %-11s %-11s | %s'

@@ -22,14 +22,16 @@
 #   elements_N256.csv      sigma_xx/S and its error at the elements of the
 #                          256 x 256 grid with material
 #   zero_contour_N256.csv  zero contour of phi seen by the cut elements
-# It also writes kirsch.txt, kirsch_p0.txt and kirsch_pt.txt (strain energy
-# per grid, as reference/kirsch.txt) in the data folder.
+# It also writes kirsch.txt, kirsch_p0.txt, kirsch_pt.txt, kirsch_n2.txt and
+# kirsch_n8.txt (strain energy per grid, as reference/kirsch.txt) in the data
+# folder.
 #
 #   python postKirsch.py [--data DIR] [--out DIR]
 #     --data  folder of the <job>_U.txt and <job>_S.txt files (default: here)
 #     --out   folder of the CSV files (default: ../../figures/fig09_kirsch)
-# Grids or rules without results are skipped. Panels (c) and (d) need the
-# three rules, (a) and (b) the 256 x 256 grid with the cell rule.
+# Grids or rules without results are skipped. Panel (c) needs the five
+# rules, (d) the first three, (a) and (b) the 256 x 256 grid with the cell
+# rule.
 import os
 import sys
 
@@ -38,7 +40,8 @@ import numpy as np
 import makeKirsch as K
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RULES = ((4, 'cell rule n = 4 (present)'), (0, 'exact (material polygon)'), (-4, 'point rule'))
+RULES = ((4, 'cell rule n = 4 (present)'), (0, 'exact (material polygon)'), (-4, 'point rule'),
+         (2, 'cell rule n = 2'), (8, 'cell rule n = 8'))
 CUTGRIDS = (64, 128, 256)                # grids pooled in cut_element_error.csv
 NFIG = 256                               # grid of panels (a) and (b)
 KS = 24                                  # sub-sampling of the cut elements
@@ -49,7 +52,7 @@ CITE = ['# LevelSetWear, data of Fig. 9 of',
         '# submitted for publication. Mondragon Unibertsitatea.',
         '# https://github.com/illavori/LevelSetWear       BSD 3-Clause']
 RULELINE = ('# rule of the cut elements: 0 cell rule n = 4 (present), '
-            '1 exact (material polygon), 2 point rule')
+            '1 exact (material polygon), 2 point rule, 3 cell rule n = 2, 4 cell rule n = 8')
 
 
 def energyDensity(sxx, syy, sxy):
@@ -146,7 +149,7 @@ def cutErrors(fname, n):
 
 def cutRows(data):
     rows = []
-    for ir, (rule, lab) in enumerate(RULES):
+    for ir, (rule, lab) in enumerate(RULES[:3]):
         e = [cutErrors(os.path.join(data, K.jobName(n, rule) + '_S.txt'), n) for n in CUTGRIDS
              if os.path.exists(os.path.join(data, K.jobName(n, rule) + '_S.txt'))]
         if not e:

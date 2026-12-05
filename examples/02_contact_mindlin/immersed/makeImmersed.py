@@ -8,7 +8,7 @@
 # submitted for publication. Mondragon Unibertsitatea.
 # https://github.com/illavori/LevelSetWear       BSD 3-Clause
 # ======================================================================
-# The immersed cases of Table 2 of the article. The surface of the flat
+# The immersed cases of Table 3 of the article. The surface of the flat
 # lies at a depth dyF inside the flat and the surface of the cylinder at a
 # depth dyC inside the cylinder (fractions of the surface element size
 # le = 0.01 mm), so that the surfaces cut the elements instead of lying on
@@ -31,7 +31,7 @@
 #                                        surf2.txt, v2opts.txt, run.bat
 #   python makeImmersed.py all        -> the seven cases
 # Then run.bat in the folder of each case, and python ..\mindlinResults.py
-# for the numbers of Table 2.
+# for the numbers of Table 3.
 import math
 import os
 import sys

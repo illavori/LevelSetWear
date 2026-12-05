@@ -9,9 +9,9 @@
 # https://github.com/illavori/LevelSetWear       BSD 3-Clause
 # ======================================================================
 # Reads the output of the job BOR20LS_3600 (run.bat) and writes the level
-# set data of Fig. 15 of the article, the worn surface of the block after
+# set data of Fig. 18 of the article, the worn surface of the block after
 # 800, 1600, 2400 and 3600 m of sliding. It also prints the level set
-# column of Table 3 for this test.
+# column of Table 5 for this test.
 #   wearProfile.txt     worn surface of each body at the end of each step
 #   BOR20LS_3600.sta    Newton iterations of each increment
 #   BOR20LS_3600.dat    CPU time (or BOR20LS_3600_time.txt, its last lines)
@@ -20,9 +20,9 @@
 #   python extractBOR.py               job run in this folder
 #   python extractBOR.py reference     output shipped with the repository
 #   python extractBOR.py reference --figures
-#       overwrites ../../figures/fig15_block_on_ring/level_set.csv, then
+#       overwrites ../../figures/fig18_block_on_ring/level_set.csv, then
 #       python plot.py in that folder redraws the figure
-# Without --figures the CSV file is written as fig15_level_set.csv to the
+# Without --figures the CSV file is written as fig18_level_set.csv to the
 # job folder, or to the folder given with --out DIR. Pure Python 3 with numpy.
 import argparse
 import os
@@ -35,7 +35,7 @@ JOB = 'BOR20LS_3600'
 FIRST = 3                       # first wear step (CYCLE_1)
 DS = 80                         # m of sliding per wear block
 SLIDING = (800, 1600, 2400, 3600)
-HEADER = """# LevelSetWear, data of Fig. 15 of
+HEADER = """# LevelSetWear, data of Fig. 18 of
 # I. Llavori, Wear simulation on a fixed mesh with level sets
 # and immersed frictional contact,
 # submitted for publication. Mondragon Unibertsitatea.
@@ -106,11 +106,11 @@ def scar(x, w, frac=0.01):
 
 
 def measuredBOR():
-    """Measured column of Table 3, block-on-ring: depth, width (5 % of the
+    """Measured column of Table 5, block-on-ring: depth, width (5 % of the
     depth, between the digitised points) and worn area of the three tests,
     the area measured from the base line of each profile outside the scar
     (mean of |x| > 1.6 mm on each side)."""
-    p = os.path.join(HERE, '..', '..', 'figures', 'fig15_block_on_ring',
+    p = os.path.join(HERE, '..', '..', 'figures', 'fig18_block_on_ring',
                      'measured_cruzado2010.csv')
     lines = [l for l in open(p, encoding='utf-8') if not l.startswith('#')]
     d = np.loadtxt(lines[1:], delimiter=',', ndmin=2)
@@ -125,7 +125,7 @@ def measuredBOR():
 
 def main():
     ap = argparse.ArgumentParser(
-        description='Level set results of Fig. 15 and Table 3 (block-on-ring)')
+        description='Level set results of Fig. 18 and Table 5 (block-on-ring)')
     ap.add_argument('folder', nargs='?', default=HERE,
                     help='job folder (default this folder, or reference)')
     ap.add_argument('--out', help='folder for the CSV files (default the job folder)')
@@ -142,9 +142,9 @@ def main():
     for s in SLIDING:
         for x, y in P[s//DS + FIRST - 1][1]:          # body 1 is the block
             lines.append('%d,%r,%r\n' % (s, x, 1000*y))
-    out = os.path.join(out, 'fig15_level_set.csv')
+    out = os.path.join(out, 'fig18_level_set.csv')
     if opt.figures:
-        out = os.path.join(HERE, '..', '..', 'figures', 'fig15_block_on_ring', 'level_set.csv')
+        out = os.path.join(HERE, '..', '..', 'figures', 'fig18_block_on_ring', 'level_set.csv')
     with open(out, 'w', newline='\n') as f:
         f.write(HEADER + ''.join(lines))
     print('written', os.path.normpath(out))
@@ -155,7 +155,7 @@ def main():
     print('level set, block-on-ring, %d m (step %d)' % ((last - FIRST + 1)*DS, last))
     print('  depth  %.1f um' % d)
     w5 = scar(a[:, 0], np.maximum(-1000*a[:, 1], 0.0), 0.05)[1]
-    print('  width  %.2f mm (5 %% of the depth, Table 3), %.2f mm (1 %%)' % (w5, w))
+    print('  width  %.2f mm (5 %% of the depth, Table 5), %.2f mm (1 %%)' % (w5, w))
     o = np.argsort(a[:, 0])
     print('  worn area  %.3f mm2' % (1e-3*np.trapz(np.maximum(-1000*a[o, 1], 0.0), a[o, 0])))
     path = os.path.join(folder, JOB + '.sta')

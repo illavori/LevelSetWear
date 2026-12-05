@@ -10,9 +10,9 @@
 # https://github.com/illavori/LevelSetWear       BSD 3-Clause
 # ======================================================================
 # Reads the output of the job BOR20S_3600 (run.bat) and writes the
-# mesh-motion data of Fig. 15 of the article, the worn surface of the
+# mesh-motion data of Fig. 18 of the article, the worn surface of the
 # block after 800, 1600, 2400 and 3600 m of sliding (every second surface
-# node, as plotted). It also prints the mesh-motion column of Table 3 for
+# node, as plotted). It also prints the mesh-motion column of Table 5 for
 # this test.
 #   Results/wearFlatSurfaceCycle_<n>.txt   surface of the block at the end
 #       of wear block n, 80 m each (written from the odb by
@@ -24,9 +24,9 @@
 #   python extractMeshMotion.py             job run in this folder
 #   python extractMeshMotion.py FOLDER      job folder elsewhere
 #   python extractMeshMotion.py --figures
-#       overwrites ../../../figures/fig15_block_on_ring/mesh_motion.csv,
+#       overwrites ../../../figures/fig18_block_on_ring/mesh_motion.csv,
 #       then python plot.py in that folder redraws the figure
-# Without --figures the CSV file is written as fig15_mesh_motion.csv to the
+# Without --figures the CSV file is written as fig18_mesh_motion.csv to the
 # job folder, or to the folder given with --out DIR. Pure Python 3 with numpy.
 import argparse
 import os
@@ -39,7 +39,7 @@ JOB = 'BOR20S_3600'
 FIRST = 3                       # first wear step (CYCLE_1)
 DS = 80                         # m of sliding per wear block
 SLIDING = (800, 1600, 2400, 3600)
-HEADER = """# LevelSetWear, data of Fig. 15 of
+HEADER = """# LevelSetWear, data of Fig. 18 of
 # I. Llavori, Wear simulation on a fixed mesh with level sets
 # and immersed frictional contact,
 # submitted for publication. Mondragon Unibertsitatea.
@@ -94,7 +94,7 @@ def scar(x, w, frac=0.01):
 
 def main():
     ap = argparse.ArgumentParser(
-        description='Mesh-motion results of Fig. 15 and Table 3 (block-on-ring)')
+        description='Mesh-motion results of Fig. 18 and Table 5 (block-on-ring)')
     ap.add_argument('folder', nargs='?', default=HERE,
                     help='job folder (default this folder)')
     ap.add_argument('--out', help='folder for the CSV file (default the job folder)')
@@ -112,9 +112,9 @@ def main():
     for s in SLIDING:
         for x, y in surface(res, s//DS*jump)[::2]:
             lines.append('%d,%r,%r\n' % (s, float(x), float(1000*y)))
-    out = os.path.join(out, 'fig15_mesh_motion.csv')
+    out = os.path.join(out, 'fig18_mesh_motion.csv')
     if opt.figures:
-        out = os.path.join(HERE, '..', '..', '..', 'figures', 'fig15_block_on_ring',
+        out = os.path.join(HERE, '..', '..', '..', 'figures', 'fig18_block_on_ring',
                            'mesh_motion.csv')
     with open(out, 'w', newline='\n') as f:
         f.write(HEADER + ''.join(lines))
@@ -127,7 +127,7 @@ def main():
     print('mesh motion, block-on-ring, %d m (wear block %d)' % (last//jump*DS, last//jump))
     print('  depth  %.1f um' % d)
     w5 = scar(a[:, 0], np.maximum(-1000*a[:, 1], 0.0), 0.05)[1]
-    print('  width  %.2f mm (5 %% of the depth, Table 3), %.2f mm (1 %%)' % (w5, w))
+    print('  width  %.2f mm (5 %% of the depth, Table 5), %.2f mm (1 %%)' % (w5, w))
     o = np.argsort(a[:, 0])
     print('  worn area  %.3f mm2' % (1e-3*np.trapz(np.maximum(-1000*a[o, 1], 0.0), a[o, 0])))
     path = os.path.join(folder, JOB + '.sta')

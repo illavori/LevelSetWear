@@ -15,7 +15,7 @@
 #   Results/wearFlatSurfaceCycle_<n>.txt       block, "label, x, y" (mm)
 #   Results/wearCylinderSurfaceCycle_<n>.txt   ring
 # with n = k times the value of cycleJump (wear block k). The surfaces
-# are those of the loaded model (COORD), as in Fig. 15 of the article.
+# are those of the loaded model (COORD), as in Fig. 18 of the article.
 # Then python extractMeshMotion.py writes the data of the figure.
 #   abq2020 python odbSurfaces.py               job run in this folder
 #   abq2020 python odbSurfaces.py FOLDER        job folder elsewhere

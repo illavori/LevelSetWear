@@ -68,6 +68,21 @@ examples/01_plate_with_hole/kirsch_*.inp
 !examples/01_plate_with_hole/kirsch_64.inp
 examples/02_contact_mindlin/immersed/*/
 !examples/02_contact_mindlin/immersed/reference/
+# fields extracted from the odb files (odbDump.py, odbContact.py)
+examples/06_plasticity_cpe4/**/*.json
+examples/07_layer_removal/**/*.json
+# files written by the chain of the mesh-motion model of example 08 (main.py)
+examples/08_fretting_mohdtobi/mesh_motion/*/Simulation/
+examples/08_fretting_mohdtobi/mesh_motion/*/Results/
+examples/08_fretting_mohdtobi/mesh_motion/*/data
+examples/08_fretting_mohdtobi/mesh_motion/*/cycle.txt
+examples/08_fretting_mohdtobi/mesh_motion/*/cycleJump
+examples/08_fretting_mohdtobi/mesh_motion/*/nIncr
+examples/08_fretting_mohdtobi/mesh_motion/*/odbName.txt
+examples/08_fretting_mohdtobi/mesh_motion/*/runScript*.bat
+examples/08_fretting_mohdtobi/mesh_motion/*/runAbq*.bat
+examples/08_fretting_mohdtobi/mesh_motion/*/odbRead*.bat
+examples/08_fretting_mohdtobi/mesh_motion/*/umeshArchard2D.for
 # keep the reference results
 !examples/**/reference/
 !examples/**/reference/**

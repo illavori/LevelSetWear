@@ -1,0 +1,9 @@
+point:   50 increments, equivalent plastic strain at the end 0.03263, Newton iterations U1 50, CPE4 50
+aligned: 60 increments, largest equivalent plastic strain 0.04557, Newton iterations U1 62, CPE4 62
+
+largest difference U1 - CPE4 over all increments
+  point    stresses  / SY         1.12e-40
+  point    PEEQ      / max        0.00e+00
+  aligned  displacements / max    9.31e-08
+  aligned  reactions     / max    1.78e-06
+  aligned  PEEQ          / max    2.13e-06
